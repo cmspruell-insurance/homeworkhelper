@@ -314,6 +314,45 @@ summary::-webkit-details-marker{display:none}
   </div>
 </section>
 
+
+<style id="hhstrip-style">
+/* I1 Startable-Today Strip (additive, hs- namespace): spacing 4/8/12/16/24/32 */
+.hs-card{background:var(--paper,#FFFDF8);border:1.5px solid rgba(127,127,127,.3);border-radius:20px;padding:20px;max-width:760px;margin:0 auto;text-align:left}
+.hs-cols{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:640px){.hs-cols{grid-template-columns:1fr 1fr}}
+.hs-col h3{margin:0 0 8px;font-size:1.05rem}
+.hs-list{list-style:none;margin:0;padding:0}
+.hs-list li{padding:12px 0;border-top:1.5px dashed rgba(127,127,127,.35)}
+.hs-list li:first-child{border-top:none}
+.hs-subj{font-weight:800}
+.hs-meta{display:block;font-size:.88rem;opacity:.75;margin-top:2px}
+.hs-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.hs-actions button,.hs-add button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.hs-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;border-top:1.5px dashed rgba(127,127,127,.35);padding-top:16px}
+.hs-add input{font:inherit;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid rgba(127,127,127,.45);background:transparent;color:inherit}
+.hs-add input[name="subject"]{flex:1;min-width:180px}
+.hs-empty{opacity:.7;font-size:.95rem;padding:8px 0}
+.hs-rule{font-size:.92rem;opacity:.8;margin:12px 0 0;line-height:1.5}
+</style>
+<section id="hhStrip" aria-label="Startable today strip">
+  <div class="wrap">
+    <h2>After school: what can start today?</h2>
+    <p class="sub">Tonight&rsquo;s work, split honestly. <b>Can start now</b> is work due today or tomorrow, plus anything already started. Everything else waits under <b>Due later</b> &mdash; it is on the list, but it does not nag early.</p>
+    <div class="hs-card">
+      <div class="hs-cols">
+        <div class="hs-col"><h3>Can start now</h3><ul class="hs-list" id="hsNowList"></ul><p class="hs-empty" id="hsNowEmpty" hidden>Nothing needs starting right now.</p></div>
+        <div class="hs-col"><h3>Due later</h3><ul class="hs-list" id="hsLaterList"></ul><p class="hs-empty" id="hsLaterEmpty" hidden>Nothing waiting for later.</p></div>
+      </div>
+      <form class="hs-add" id="hsAddForm">
+        <input type="text" name="subject" id="hsSubject" placeholder="Add an assignment — e.g. Math worksheet 4" aria-label="Assignment name" required>
+        <input type="date" name="due" id="hsDue" aria-label="Due date" required>
+        <button type="submit">Add assignment</button>
+      </form>
+      <p class="hs-rule">The rule, plainly: due today or tomorrow = can start now; already started = can start now; everything else = due later. Sample assignments are marked &ldquo;sample&rdquo; &mdash; add tonight&rsquo;s real ones above and they are saved on this device.</p>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <h2>Here&rsquo;s what comes back</h2>
@@ -1807,5 +1846,79 @@ if(ux) ux.addEventListener("click",function(){ document.getElementById("apUnlock
  
 })();
 </script>
+
+<script id="hhstrip-script">
+/* I1 Startable-Today Strip (additive only). Assignments live ONLY under the
+   new key homeworkhelper.starttoday.v1 as {items:[{id,subject,due,started,sample}]}.
+   No existing key is renamed or reshaped. Rule (labelled in the UI):
+   can start now = due today or tomorrow, or already started; else due later. */
+(function(){
+"use strict";
+var KEY='homeworkhelper.starttoday.v1';
+function dstr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayD(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function load(){
+  try{ var v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object'&&Array.isArray(v.items)) return v; }catch(e){}
+  var now=todayD();
+  return {items:[
+    {id:'s1', subject:'Math worksheet \u2014 fractions', due:dstr(now), started:false, sample:true},
+    {id:'s2', subject:'Reading chapter 6 questions', due:dstr(addDays(now,1)), started:false, sample:true},
+    {id:'s3', subject:'Science poster draft', due:dstr(addDays(now,4)), started:true, sample:true},
+    {id:'s4', subject:'Book report', due:dstr(addDays(now,6)), started:false, sample:true}
+  ]};
+}
+function save(st){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+function canStart(it, now){
+  if(it.started) return true;
+  var t=dstr(now), tm=dstr(addDays(now,1));
+  return it.due===t || it.due===tm;
+}
+function classify(items){ var now=todayD(); var out={now:[], later:[]};
+  items.forEach(function(it){ (canStart(it,now)?out.now:out.later).push(it); }); return out; }
+function fmtDue(it, now){
+  if(it.due===dstr(now)) return 'Due today';
+  if(it.due===dstr(addDays(now,1))) return 'Due tomorrow';
+  if(it.due<dstr(now)) return 'Due '+it.due+' \u2014 past due';
+  return 'Due '+it.due;
+}
+function render(){
+  var st=load(); save(st);
+  var groups=classify(st.items); var now=todayD();
+  function fill(id, arr, isNow){
+    var ul=document.getElementById(id); ul.innerHTML='';
+    arr.forEach(function(it){
+      var li=document.createElement('li');
+      var subj=document.createElement('span'); subj.className='hs-subj'; subj.textContent=it.subject; li.appendChild(subj);
+      var meta=document.createElement('span'); meta.className='hs-meta';
+      meta.textContent=fmtDue(it,now)+(it.started?' \u00b7 started':'')+(it.sample?' \u00b7 sample':'');
+      li.appendChild(meta);
+      var row=document.createElement('div'); row.className='hs-actions';
+      if(!it.started){ var sb=document.createElement('button'); sb.type='button'; sb.textContent='Start it';
+        sb.addEventListener('click', function(){ var s2=load(); s2.items.forEach(function(x){ if(x.id===it.id) x.started=true; }); save(s2); render(); });
+        row.appendChild(sb); }
+      var db=document.createElement('button'); db.type='button'; db.textContent='Done \u2014 remove';
+      db.addEventListener('click', function(){ var s2=load(); s2.items=s2.items.filter(function(x){ return x.id!==it.id; }); save(s2); render(); });
+      row.appendChild(db); li.appendChild(row); ul.appendChild(li);
+    });
+    return arr.length;
+  }
+  document.getElementById('hsNowEmpty').hidden = fill('hsNowList', groups.now, true)!==0;
+  document.getElementById('hsLaterEmpty').hidden = fill('hsLaterList', groups.later, false)!==0;
+  return groups;
+}
+var form=document.getElementById('hsAddForm');
+if(form){ form.addEventListener('submit', function(ev){ ev.preventDefault();
+  var subj=document.getElementById('hsSubject').value.trim(); var due=document.getElementById('hsDue').value;
+  if(!subj||!due) return;
+  var st=load(); st.items.push({id:'u'+Date.now(), subject:subj, due:due, started:false, sample:false}); save(st);
+  document.getElementById('hsSubject').value=''; render();
+}); }
+render();
+window.__hhstrip={ classify:function(){ return classify(load().items); }, canStart:canStart, render:render, key:KEY,
+  items:function(){ return load().items; } };
+})();
+</script>
+
 </body>
 </html>
