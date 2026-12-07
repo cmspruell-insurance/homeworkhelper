@@ -269,6 +269,8 @@ summary::-webkit-details-marker{display:none}
 <section class="hero">
   <div class="wrap">
     <h1>Snap it. <span class="hl">Done.</span></h1>
+    <p class="ap-oneline">Snap a photo of tonight&rsquo;s homework &mdash; get finished answers with worked steps, right on this page.</p>
+    <p><button type="button" class="ap-replay" id="apReplay">Replay the quick start</button></p>
     <p class="lede">Point your camera at tonight&rsquo;s homework. The answers appear <b>right here on this page</b> — worked step by step and finished. No emailing a photo. No waiting for an answer to come back.</p>
     <a class="btn" href="#snap">📸 Snap your homework</a>
     <p class="makers">Free to join · Math finished in seconds, right on the page · Photos never leave your phone · From the makers of <a href="https://www.youtube.com/@TheWhyPack">The Why Pack</a>, the channel where kids ask big questions</p>
@@ -1697,5 +1699,113 @@ footer{padding-bottom:76px}
 #appsfx-toggle{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 </style>
 
+
+<style id="ap-style">
+:root{--ap-4:4px;--ap-8:8px;--ap-12:12px;--ap-16:16px;--ap-24:24px;--ap-32:32px}
+.ap-oneline{font-size:1.08rem;font-weight:700;line-height:1.45;margin:var(--ap-12) auto var(--ap-8);max-width:620px}
+.ap-replay{display:inline-block;margin-top:var(--ap-8);font:inherit;font-size:.9rem;font-weight:700;background:transparent;border:1.5px solid rgba(127,127,127,.45);color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.ap-hl{outline:3px solid #F2A93B!important;outline-offset:4px;border-radius:12px}
+.ap-guide{position:fixed;left:0;right:0;bottom:0;z-index:9990;padding:var(--ap-12);background:transparent}
+.ap-guide-card{max-width:560px;margin:0 auto;background:#FFFDF8;color:#263238;border:2px solid rgba(38,50,56,.25);border-radius:20px;box-shadow:0 18px 44px rgba(20,30,40,.28);padding:var(--ap-16) var(--ap-16) var(--ap-12)}
+.ap-guide-kicker{font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.ap-guide-title{font-weight:900;font-size:1.12rem;margin-top:var(--ap-4)}
+.ap-guide-text{margin:var(--ap-8) 0 var(--ap-12);line-height:1.5}
+.ap-guide-row{display:flex;gap:var(--ap-8);justify-content:flex-end;flex-wrap:wrap}
+.ap-btn{font:inherit;font-weight:800;border:none;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer;background:#263238;color:#FFFDF8;text-decoration:none;display:inline-flex;align-items:center}
+.ap-btn-ghost{background:transparent;color:#263238;border:1.5px solid rgba(38,50,56,.4)}
+.ap-unlock{position:fixed;left:var(--ap-12);right:var(--ap-12);bottom:var(--ap-12);z-index:9991;max-width:560px;margin:0 auto;background:#FFFDF8;color:#263238;border:2px solid rgba(38,50,56,.25);border-radius:20px;box-shadow:0 18px 44px rgba(20,30,40,.28);padding:var(--ap-16)}
+.ap-unlock-title{font-weight:900;font-size:1.08rem;margin-bottom:var(--ap-8);padding-right:var(--ap-24)}
+.ap-unlock p{margin:0 0 var(--ap-12);line-height:1.5}
+.ap-unlock-x{position:absolute;top:var(--ap-8);right:var(--ap-8);width:44px;height:44px;border:none;background:transparent;font-size:1.05rem;cursor:pointer;color:inherit}
+.ap-footer{text-align:center;padding:var(--ap-24) var(--ap-16) var(--ap-32);font-size:.88rem;opacity:.75}
+.ap-footer a{color:inherit;font-weight:700}
+.ap-food-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ap-8);text-align:center;background:linear-gradient(135deg,#F6C453,#E4572E);color:#FFF9EF;border-radius:14px;min-height:180px;padding:var(--ap-16);box-sizing:border-box}
+.ap-food-fallback .ap-food-emoji{font-size:3rem;line-height:1}
+.ap-food-fallback .ap-food-label{font-weight:900;font-size:.95rem;letter-spacing:.02em}
+.ap-food-fallback.gem-photo{height:210px;width:100%;margin-bottom:12px}
+.ap-food-fallback.cmp-photo{height:138px;width:100%}
+</style>
+
+<div class="ap-guide" id="apGuide" hidden role="dialog" aria-label="Quick start guide">
+  <div class="ap-guide-card">
+    <div class="ap-guide-kicker">Quick start &middot; <span id="apGuideStep">Step 1 of 3</span></div>
+    <div class="ap-guide-title" id="apGuideTitle"></div>
+    <p class="ap-guide-text" id="apGuideText"></p>
+    <div class="ap-guide-row">
+      <button type="button" class="ap-btn ap-btn-ghost" id="apGuideSkip">Skip guide</button>
+      <button type="button" class="ap-btn" id="apGuideNext">Next</button>
+    </div>
+  </div>
+</div>
+<div class="ap-unlock" id="apUnlock" hidden role="dialog" aria-label="About the paid plan">
+  <button type="button" class="ap-unlock-x" id="apUnlockX" aria-label="Dismiss">&#10005;</button>
+  <div class="ap-unlock-title" id="apUnlockTitle"></div>
+  <p id="apUnlockText"></p>
+  <a class="ap-btn" id="apUnlockLink" href="#ux-price">See pricing</a>
+</div>
+<footer class="ap-footer">More from GoldTouch Studio &middot; <a href="https://apps.goldtouchstudio.com">See all apps</a></footer>
+
+<script id="ap-guide-script">
+(function(){
+"use strict";
+var GKEY="homeworkhelper.guide.v1", UKEY="homeworkhelper.unlock.v1";
+var STEPS=[
+  {sel:"#snap .snap-btn",title:"1. Snap the worksheet",text:"Tap the snap button and point the camera at tonight\u2019s homework. The photo is read on this phone and discarded \u2014 never uploaded."},
+  {sel:".paste-box summary",title:"2. Or type a problem",text:"No worksheet handy? Tap here to open the paste box and type one problem per line \u2014 or tap a try-it chip above for a sample."},
+  {sel:"#hhPasteBtn",title:"3. Finish it",text:"Tap \u201cFinish these\u201d and the answers appear below, worked step by step. That\u2019s your first worksheet done."}
+ ];
+var guide=document.getElementById("apGuide"), idx=0, done=false;
+function flag(){try{return localStorage.getItem(GKEY)==="1";}catch(e){return true;}}
+function setFlag(){try{localStorage.setItem(GKEY,"1");}catch(e){}}
+function clearHl(){document.querySelectorAll(".ap-hl").forEach(function(el){el.classList.remove("ap-hl");});}
+function show(i){ if(done)return;
+  idx=i; clearHl();
+  var s=STEPS[i]; if(!s){finish();return;}
+  document.getElementById("apGuideStep").textContent="Step "+(i+1)+" of "+STEPS.length;
+  document.getElementById("apGuideTitle").textContent=s.title;
+  document.getElementById("apGuideText").textContent=s.text;
+  document.getElementById("apGuideNext").textContent=(i===STEPS.length-1)?"Done":"Next";
+  guide.hidden=false;
+  var t=document.querySelector(s.sel);
+  if(t){t.classList.add("ap-hl"); try{t.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}}
+}
+function finish(){ if(done)return; done=true; setFlag(); clearHl(); guide.hidden=true; }
+function start(){ done=false; show(0); }
+document.getElementById("apGuideSkip").addEventListener("click",finish);
+document.getElementById("apGuideNext").addEventListener("click",function(){ if(idx>=STEPS.length-1) finish(); else show(idx+1); });
+var replay=document.getElementById("apReplay");
+if(replay) replay.addEventListener("click",function(){ try{localStorage.removeItem(GKEY);}catch(e){} start(); });
+var pb=document.getElementById("hhPasteBtn"); if(pb) pb.addEventListener("click",function(){ if(!guide.hidden){ setTimeout(finish,900); } });
+if(!flag()) setTimeout(start,700);
+/* unlock card helpers (used by the per-app trigger below) */
+window.__apUnlock=function(title,text,linkText){
+  try{ if(sessionStorage.getItem(UKEY)==="1") return; sessionStorage.setItem(UKEY,"1"); }catch(e){}
+  var u=document.getElementById("apUnlock"); if(!u) return;
+  document.getElementById("apUnlockTitle").textContent=title;
+  document.getElementById("apUnlockText").textContent=text;
+  if(linkText) document.getElementById("apUnlockLink").textContent=linkText;
+  u.hidden=false;
+};
+var ux=document.getElementById("apUnlockX");
+if(ux) ux.addEventListener("click",function(){ document.getElementById("apUnlock").hidden=true; });
+
+ /* Free edge already exists in-page: the solver's own gate card appears when the
+    week's 3 free worksheets are used up. Apps pass: make it dismissible and
+    once-per-session (a dismissed gate stays dismissed this session). */
+ var DKEY="homeworkhelper.unlock.v1";
+ function apGateWatch(){
+   var gate=document.querySelector("[data-hh-gate]"); if(!gate) return;
+   try{ if(sessionStorage.getItem(DKEY)==="1"){ gate.remove(); return; } }catch(e){}
+   if(gate.querySelector(".ap-gate-x")) return;
+   var b=document.createElement("button"); b.type="button"; b.className="ap-btn ap-btn-ghost ap-gate-x"; b.textContent="Not now";
+   b.style.marginTop="12px";
+   b.addEventListener("click",function(){ try{sessionStorage.setItem(DKEY,"1");}catch(e){} gate.remove(); });
+   gate.appendChild(b);
+ }
+ new MutationObserver(apGateWatch).observe(document.body,{childList:true,subtree:true});
+ apGateWatch();
+ 
+})();
+</script>
 </body>
 </html>
