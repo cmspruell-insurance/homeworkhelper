@@ -2197,5 +2197,96 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 
+
+<!-- DEC12 homeworkhelper: Idea #9 Snap-the-Object Word Sticker (additive only) -->
+<style id="dec12-style-homeworkhelper">
+.dec12hh{max-width:680px;margin:26px auto;background:var(--paper,#fff);border:1px solid var(--line,#ddd);border-radius:20px;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.08));padding:22px;text-align:left}
+.dec12hh h3{margin:0 0 6px;font-size:1.25rem}.dec12hh p{margin:0 0 12px;color:#55506e}
+.dec12hh input[type=text],.dec12hh textarea{font:inherit;width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid rgba(127,127,127,.45);background:#fff;color:inherit;margin:6px 0 12px}
+.dec12hh button{font:inherit;font-weight:800;min-height:48px;padding:12px 22px;border-radius:999px;border:none;background:var(--indigo,#3E3A8C);color:#fff;cursor:pointer;margin:4px 6px 4px 0}
+.dec12hh button.ghost{background:#fff;color:var(--indigo,#3E3A8C);border:2px solid var(--indigo,#3E3A8C)}
+.dec12hh .sticker{display:inline-block;background:#fff;border:3px solid #fff;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.22);padding:10px;transform:rotate(-2deg);text-align:center;max-width:260px}
+.dec12hh .sticker img{max-width:220px;max-height:180px;border-radius:12px;display:block;margin:0 auto}
+.dec12hh .sticker .w{font-size:1.6rem;font-weight:900;margin-top:8px}
+.dec12hh .phon{font-weight:700;opacity:.8}.dec12hh .note{font-size:.88rem;opacity:.75;margin-top:12px}
+.dec12hh .coll{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}.dec12hh [role=status]{font-weight:700;min-height:1.2em}
+</style>
+<script id="dec12-script-homeworkhelper">
+(function(){
+"use strict";
+if(window.__dec12hhSticker)return;
+var KEY="homeworkhelper.dec12.wordsticker.v1";
+function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&Array.isArray(v.stickers))return v;}catch(e){}return{stickers:[]};}
+function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function phonetic(word){
+  var w=String(word||"").toLowerCase().trim(); if(!w)return "";
+  var s=w.replace(/ph/g,"f").replace(/ck/g,"k").replace(/qu/g,"kw");
+  var silentE=/[^aeiou]e$/.test(s); if(silentE)s=s.slice(0,-1);
+  var parts=s.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy](?![aeiouy]))?/g)||[s];
+  var map={a:"a",e:"eh",i:"ih",o:"oh",u:"uh",y:"ee",ee:"ee",ea:"ee",oo:"oo",ou:"ow",ow:"ow",ai:"ay",ay:"ay",oa:"oh",ie:"ee",igh:"eye",ch:"ch",sh:"sh",th:"th"};
+  var out=parts.map(function(p){return p.replace(/ee|ea|oo|ou|ow|ai|ay|oa|ie|igh/g,function(m){return map[m]||m;}).replace(/[aeiouy]/g,function(m){return map[m]||m;});});
+  return out.join("-")+(silentE?" (the final e is silent)":"");
+}
+function sentenceFor(word){return "I found a "+word+" on my desk today.";}
+var imgData="";
+function build(){
+  if(document.getElementById("dec12hhPanel"))return;
+  var anchor=document.getElementById("answers")||document.getElementById("snap");
+  var sec=document.createElement("section"); sec.className="dec12hh"; sec.id="dec12hhPanel"; sec.setAttribute("data-dec12","word-sticker");
+  sec.innerHTML='<h3>\uD83C\uDFF7\uFE0F Snap-the-Object Word Sticker</h3>'
+   +'<p>Found something on the desk? Take its photo, then <b>type the word yourselves</b>. The word on the sticker comes from what you type \u2014 this app does <b>not</b> recognise objects in photos and never claims to. Your photo stays on this device.</p>'
+   +'<label>Photo of the object <input type="file" id="dec12hhPhoto" accept="image/*"></label>'
+   +'<label>The word (typed by you) <input type="text" id="dec12hhWord" placeholder="e.g. pencil" autocomplete="off"></label>'
+   +'<label>Example sentence \u2014 yours to edit <textarea id="dec12hhSentence" rows="2"></textarea></label>'
+   +'<p><button type="button" id="dec12hhMake">Make my sticker</button> <button type="button" class="ghost" id="dec12hhSpeak">\uD83D\uDD0A Hear the word</button> <button type="button" class="ghost" id="dec12hhSave">Save to my collection</button></p>'
+   +'<div id="dec12hhPreview" aria-live="polite"></div><p id="dec12hhStatus" role="status"></p>'
+   +'<h4 style="margin:16px 0 4px">My word stickers</h4><div class="coll" id="dec12hhList"></div>'
+   +'<p class="note">Pronunciation shown is a <b>simple guide</b> built locally from the letters you typed \u2014 not a dictionary entry. The example sentence is built from your typed word with a simple template, and you can edit it before saving.</p>';
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(sec,anchor.nextSibling); else document.body.appendChild(sec);
+  var status=document.getElementById("dec12hhStatus");
+  document.getElementById("dec12hhPhoto").addEventListener("change",function(ev){
+    var f=ev.target.files&&ev.target.files[0]; if(!f)return;
+    var rd=new FileReader(); rd.onload=function(){
+      var im=new Image(); im.onload=function(){
+        try{var c=document.createElement("canvas");var sc=Math.min(1,400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgData=c.toDataURL("image/jpeg",0.82);}catch(e){imgData=String(rd.result||"");}
+        status.textContent="Photo ready \u2014 now type the word for it."; make();
+      }; im.src=String(rd.result||"");
+    }; rd.readAsDataURL(f);
+  });
+  document.getElementById("dec12hhWord").addEventListener("input",function(){
+    var w=document.getElementById("dec12hhWord").value.trim();
+    var s=document.getElementById("dec12hhSentence"); if(w&&(!s.value||s.getAttribute("data-auto")==="1")){s.value=sentenceFor(w);s.setAttribute("data-auto","1");}
+  });
+  document.getElementById("dec12hhSentence").addEventListener("input",function(){this.removeAttribute("data-auto");});
+  function make(){
+    var w=document.getElementById("dec12hhWord").value.trim();
+    var prev=document.getElementById("dec12hhPreview");
+    if(!w){status.textContent="Type the word first \u2014 the sticker uses exactly the word you type.";return null;}
+    var ph=phonetic(w); var sent=document.getElementById("dec12hhSentence").value.trim()||sentenceFor(w);
+    prev.innerHTML='<div class="sticker">'+(imgData?'<img id="dec12hhImg" alt="Your object photo" src="'+imgData+'">':'<div style="font-size:2.4rem">\uD83D\uDDBC\uFE0F</div>')+'<div class="w">'+esc(w)+'</div><div class="phon" id="dec12hhPhonetic">Say it: '+esc(ph)+' <span style="font-weight:600">(simple guide)</span></div><div>'+esc(sent)+'</div></div>';
+    status.textContent="Sticker made from your typed word: "+w;
+    return {word:w,phonetic:ph,sentence:sent,img:imgData};
+  }
+  document.getElementById("dec12hhMake").addEventListener("click",make);
+  document.getElementById("dec12hhSpeak").addEventListener("click",function(){
+    var w=document.getElementById("dec12hhWord").value.trim(); if(!w){status.textContent="Type a word to hear it.";return;}
+    try{var u=new SpeechSynthesisUtterance(w); speechSynthesis.cancel(); speechSynthesis.speak(u); status.textContent="Playing: "+w;}catch(e){status.textContent="Speech is not available in this browser \u2014 use the simple guide under the word.";}
+  });
+  function renderList(){
+    var o=load(); var el=document.getElementById("dec12hhList"); if(!el)return;
+    el.innerHTML=o.stickers.length?o.stickers.map(function(s){return '<div class="sticker">'+(s.img?'<img alt="" src="'+s.img+'">':'')+'<div class="w" style="font-size:1.15rem">'+esc(s.word)+'</div><div class="phon">Say it: '+esc(s.phonetic)+'</div><div style="font-size:.92rem">'+esc(s.sentence)+'</div></div>';}).join(""):'<p style="opacity:.75">No stickers saved yet \u2014 make one above and tap Save.</p>';
+  }
+  document.getElementById("dec12hhSave").addEventListener("click",function(){
+    var cur=make(); if(!cur)return; var o=load(); cur.at=new Date().toISOString(); o.stickers.push(cur); save(o); renderList(); status.textContent="Saved \u201C"+cur.word+"\u201D to your collection on this device.";
+  });
+  renderList();
+  window.__dec12hhSticker={make:make,phonetic:phonetic,sentenceFor:sentenceFor,load:load,KEY:KEY};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+})();
+</script>
+<!-- /DEC12 homeworkhelper -->
+
 </body>
 </html>
